@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hujan laluan balik</title>
+<meta name="claude:search" content="Papan ramalan hujan untuk satu laluan perjalanan harian, dari pejabat ke rumah melalui jambatan. Setiap titik laluan menunjukkan sama ada hujan bila anda dijangka sampai, dengan grid warna 3 jam ke depan dan cadangan masa terbaik untuk gerak. Sesuai untuk penunggang motosikal dan pemandu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fa,#11161d);--card:light-dark(#ffffff,#1a212b);--ink:light-dark(#121a24,#e9eef4);--mute:light-dark(#5b6876,#93a1b0);--line:light-dark(#dde4ea,#2a3441);--acc:#2f86ff;--l0:light-dark(#e3ebf1,#25303c);--l1:#a9d1ff;--l2:#4a95f2;--l3:#1a4fc0;--zap:#ffc61a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:linear-gradient(160deg,#16324f,#0c1722);color:#eef4fa;padding:22px 0 26px}
+.hero h1{font-size:clamp(32px,7vw,48px)}
+.hero .sub{color:#b8c8d8;margin:4px 0 16px}
+#verdict{font-size:clamp(22px,4.6vw,30px);font-weight:700;line-height:1.2;margin:0}
+#advice{margin:8px 0 0;color:#cfe0f0}
+.meta{font-size:13px;color:#9fb3c6;margin-top:12px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.meta button{background:#ffffff1f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer;color:#fff}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <h1>Hujan laluan balik</h1>
+    <p class="sub" id="routeName">Bayan Lepas → Kulim</p>
+    <p id="verdict">Memuatkan ramalan…</p>
+    <p id="advice"></p>
+    <div class="meta"><span id="updated"></span><button id="reload" type="button">Muat semula</button></div>
+  </div>
+</header>
+
+<style>
+.ctl{padding:16px 0 4px;display:grid;gap:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lbl{font-size:13px;color:var(--mute);width:100%}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.num{width:84px;min-height:44px;font-size:16px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px}
+</style>
+<section class="wrap ctl">
+  <div class="row"><span class="lbl">Bila nak gerak</span><div class="row" id="deps"></div></div>
+  <div class="row"><span class="lbl">Laluan</span><div class="row" id="routes"></div></div>
+  <div class="row"><span class="lbl">Arah dan masa perjalanan</span>
+    <div class="row">
+      <button class="chip" id="dirB" type="button">Balik</button>
+      <button class="chip" id="dirP" type="button">Pergi kerja</button>
+      <label class="row" for="total"><input class="num" id="total" type="number" min="15" max="180" inputmode="numeric"> minit</label>
+    </div>
+  </div>
+</section>
+
+<style>
+.pts{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.pt{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.pt time{font-weight:700;font-size:18px}
+.pt b{font-weight:600}
+.pt small{display:block;color:var(--mute);font-size:13px}
+.tag{border-radius:8px;padding:4px 10px;font-weight:600;font-size:14px;white-space:nowrap}
+</style>
+<section class="wrap">
+  <h2 style="font-size:24px;margin-top:20px">Sepanjang laluan</h2>
+  <ol class="pts" id="pts"></ol>
+</section>
+
+<style>
+.grid{margin-top:10px;display:grid;gap:3px;font-size:13px}
+.grid .h{color:var(--mute);text-align:center;font-size:12px}
+.grid .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px;align-self:center}
+.grid .c{height:30px;border-radius:5px;position:relative}
+.grid .c.me{outline:3px solid var(--ink);outline-offset:-3px}
+.grid .c.z::after{content:"";position:absolute;inset:9px;background:var(--zap);clip-path:polygon(55% 0,15% 55%,45% 55%,35% 100%,85% 40%,55% 40%)}
+.key{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--mute)}
+.key span{display:inline-flex;gap:6px;align-items:center}
+.key i{width:14px;height:14px;border-radius:4px;display:inline-block}
+</style>
+<section class="wrap">
+  <h2 style="font-size:24px;margin-top:24px">3 jam ke depan</h2>
+  <p style="margin:4px 0 0;color:var(--mute);font-size:14px">Petak bergaris tebal = di mana anda dijangka berada pada masa itu.</p>
+  <div class="grid" id="grid"></div>
+  <div class="key">
+    <span><i style="background:var(--l0)"></i>Kering</span>
+    <span><i style="background:var(--l1)"></i>Renyai</span>
+    <span><i style="background:var(--l2)"></i>Sederhana</span>
+    <span><i style="background:var(--l3)"></i>Lebat</span>
+    <span><i style="background:var(--zap)"></i>Petir</span>
+  </div>
+</section>
+
+<style>
+footer{margin:28px 0 40px;color:var(--mute);font-size:13px}
+footer a{color:var(--acc)}
+</style>
+<footer class="wrap">
+  <p>Data: ramalan model cuaca Open-Meteo setiap 15 minit, bukan radar langsung. Ribut petang setempat boleh tersasar beberapa km atau minit. Masa setiap titik ialah anggaran, laraskan "minit" ikut pengalaman anda. Semak radar sebenar di <a href="https://www.met.gov.my">MET Malaysia</a>.</p>
+</footer>
+
+<script>
+{
+const ROUTES = {
+  j1: { name: 'Jambatan Pulau Pinang', base: 45, pts: [
+    { n: 'Bayan Lepas (pejabat)', lat: 5.3010, lon: 100.2730, m: 0 },
+    { n: 'Gelugor', lat: 5.3560, lon: 100.3110, m: 8 },
+    { n: 'Atas Jambatan Pulau Pinang', lat: 5.3560, lon: 100.3480, m: 13 },
+    { n: 'Perai', lat: 5.3720, lon: 100.3940, m: 20 },
+    { n: 'Seberang Jaya', lat: 5.3980, lon: 100.3960, m: 24 },
+    { n: 'Bukit Mertajam (BKE)', lat: 5.3950, lon: 100.4700, m: 32 },
+    { n: 'Kulim (rumah)', lat: 5.3650, lon: 100.5620, m: 45 },
+  ]},
+  j2: { name: 'Jambatan Kedua', base: 48, pts: [
+    { n: 'Bayan Lepas (pejabat)', lat: 5.3010, lon: 100.2730, m: 0 },
+    { n: 'Batu Maung', lat: 5.2830, lon: 100.2900, m: 6 },
+    { n: 'Atas Jambatan Kedua', lat: 5.2660, lon: 100.3500, m: 12 },
+    { n: 'Batu Kawan', lat: 5.2380, lon: 100.4300, m: 20 },
+    { n: 'Bukit Mertajam', lat: 5.3630, lon: 100.4660, m: 33 },
+    { n: 'Kulim (rumah)', lat: 5.3650, lon: 100.5620, m: 48 },
+  ]},
+};
+const LV = [
+  { t: 'Kering', c: 'var(--l0)', ink: 'var(--ink)' },
+  { t: 'Renyai', c: 'var(--l1)', ink: '#0c2340' },
+  { t: 'Sederhana', c: 'var(--l2)', ink: '#fff' },
+  { t: 'Lebat', c: 'var(--l3)', ink: '#fff' },
+];
+const DEPS = [0, 15, 30, 45, 60, 90, 120];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const hm = d => d.toLocaleTimeString('ms-MY', { hour: 'numeric', minute: '2-digit' });
+
+let st = { route: 'j1', dir: 'balik', total: 45, dep: 0 };
+try { Object.assign(st, JSON.parse(localStorage.getItem('hujan-laluan') || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem('hujan-laluan', JSON.stringify(st)); } catch (e) {} };
+
+let data = null, loadedAt = null;
+
+const key = p => p.lat.toFixed(4) + ',' + p.lon.toFixed(4);
+const allPts = () => {
+  const m = new Map();
+  Object.values(ROUTES).forEach(r => r.pts.forEach(p => m.set(key(p), p)));
+  return [...m.values()];
+};
+const parseT = s => { const [d, t] = s.split('T'); const [y, mo, da] = d.split('-').map(Number); const [h, mi] = t.split(':').map(Number); return new Date(y, mo - 1, da, h, mi); };
+
+async function load() {
+  $('verdict').textContent = 'Memuatkan ramalan…';
+  const pts = allPts();
+  const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + pts.map(p => p.lat).join(',') +
+    '&longitude=' + pts.map(p => p.lon).join(',') +
+    '&minutely_15=precipitation&past_minutely_15=2&forecast_minutely_15=14' +
+    '&hourly=precipitation_probability,weather_code&forecast_hours=5&timezone=Asia%2FKuala_Lumpur';
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    let j = await res.json();
+    if (!Array.isArray(j)) j = [j];
+    data = {};
+    pts.forEach((p, i) => {
+      const r = j[i];
+      const slots = r.minutely_15.time.map((t, k) => ({ t: parseT(t), mm: r.minutely_15.precipitation[k] || 0 }));
+      const hours = {};
+      r.hourly.time.forEach((t, k) => { hours[parseT(t).getTime()] = { p: r.hourly.precipitation_probability[k], code: r.hourly.weather_code[k] }; });
+      data[key(p)] = { slots, hours };
+    });
+    loadedAt = new Date();
+    render();
+  } catch (e) {
+    $('verdict').textContent = 'Tak dapat ambil ramalan.';
+    $('advice').textContent = 'Semak sambungan internet, kemudian tekan Muat semula.';
+  }
+}
+
+function at(p, when) {
+  const d = data[key(p)];
+  if (!d) return { lv: 0, z: false };
+  let s = null;
+  for (const x of d.slots) { if (x.t <= when) s = x; else break; }
+  if (!s) s = d.slots[0];
+  const h = new Date(when); h.setMinutes(0, 0, 0);
+  const hr = d.hours[h.getTime()] || {};
+  const mm = s ? s.mm : 0;
+  let lv = mm >= 1.9 ? 3 : mm >= 0.6 ? 2 : mm >= 0.2 ? 1 : 0;
+  if (lv === 1 && hr.p != null && hr.p < 40) lv = 0;
+  return { lv, z: hr.code >= 95 && lv >= 1, mm };
+}
+
+function ordered() {
+  const r = ROUTES[st.route];
+  const sc = st.total / r.base;
+  const pts = st.dir === 'balik' ? r.pts : [...r.pts].reverse();
+  const last = r.pts[r.pts.length - 1].m;
+  return pts.map(p => ({ ...p, off: Math.round((st.dir === 'balik' ? p.m : last - p.m) * sc) }));
+}
+
+function evaluate(dep) {
+  const now = new Date();
+  return ordered().map(p => {
+    const when = new Date(now.getTime() + (dep + p.off) * 60000);
+    return { ...p, when, ...at(p, when) };
+  });
+}
+const worst = ev => ev.reduce((a, x) => Math.max(a, x.lv), 0);
+const zap = ev => ev.some(x => x.z);
+
+function render() {
+  if (!data) return;
+  const r = ROUTES[st.route];
+  const ends = ordered();
+  $('routeName').textContent = ends[0].n.replace(/ \(.*\)/, '') + ' → ' + ends[ends.length - 1].n.replace(/ \(.*\)/, '') + ' · ' + r.name;
+  $('updated').textContent = 'Dikemas kini ' + hm(loadedAt);
+
+  const ev = evaluate(st.dep);
+  const w = worst(ev), firstWet = ev.find(x => x.lv >= 2) || ev.find(x => x.lv >= 1);
+  const depTxt = st.dep === 0 ? 'Gerak sekarang' : 'Gerak ' + hm(new Date(Date.now() + st.dep * 60000));
+  if (w === 0) $('verdict').textContent = depTxt + ': kering sepanjang jalan.';
+  else $('verdict').textContent = depTxt + ': hujan ' + LV[firstWet.lv].t.toLowerCase() + ' di ' + firstWet.n.replace(/ \(.*\)/, '') + ' sekitar ' + hm(firstWet.when) + (zap(ev) ? ', ada petir.' : '.');
+
+  // Cadangan masa terbaik dalam 2 jam
+  let best = null;
+  for (const d of DEPS) { const e = evaluate(d); if (worst(e) <= 1 && !zap(e)) { best = d; break; } }
+  let adv;
+  if (w <= 1 && !zap(ev)) adv = w === 1 ? 'Renyai sahaja. Baju hujan nipis cukup.' : 'Tiada hujan dijangka di mana-mana titik.';
+  else if (best != null) adv = 'Lebih baik gerak ' + (best === 0 ? 'sekarang' : 'pukul ' + hm(new Date(Date.now() + best * 60000))) + ', laluan dijangka kering atau renyai sahaja.';
+  else adv = 'Hujan dijangka sepanjang 2 jam ke depan. Bawa baju hujan' + (zap(ev) ? ', dan berteduh bila ada petir.' : '.');
+  $('advice').textContent = adv;
+
+  $('deps').innerHTML = DEPS.map(d => {
+    const e = evaluate(d), lv = worst(e);
+    const lab = d === 0 ? 'Sekarang' : hm(new Date(Date.now() + d * 60000));
+    return `<button class="chip" type="button" data-dep="${d}" aria-pressed="${d === st.dep}"><span class="dot" style="background:${zap(e) ? 'var(--zap)' : LV[lv].c}"></span>${lab}</button>`;
+  }).join('');
+  $('routes').innerHTML = Object.entries(ROUTES).map(([k, v]) => {
+    const e = (() => { const s = st.route; st.route = k; const x = evaluate(st.dep); st.route = s; return x; })();
+    return `<button class="chip" type="button" data-route="${k}" aria-pressed="${k === st.route}"><span class="dot" style="background:${LV[worst(e)].c}"></span>${esc(v.name)}</button>`;
+  }).join('');
+  $('dirB').setAttribute('aria-pressed', st.dir === 'balik');
+  $('dirP').setAttribute('aria-pressed', st.dir === 'pergi');
+  $('total').value = st.total;
+
+  const now = new Date();
+  $('pts').innerHTML = ev.map(p => {
+    const nowS = at(p, now);
+    const L = LV[p.lv];
+    return `<li class="pt"><time>${hm(p.when)}</time><div><b>${esc(p.n)}</b><small>Sekarang: ${LV[nowS.lv].t.toLowerCase()}</small></div>` +
+      `<span class="tag" style="background:${L.c};color:${L.ink}">${L.t}${p.z ? ' · petir' : ''}</span></li>`;
+  }).join('');
+
+  // Grid 3 jam
+  const first = data[key(ev[0])].slots.filter(s => s.t.getTime() + 15 * 60000 > now.getTime()).slice(0, 12);
+  const cols = first.map(s => s.t);
+  const g = $('grid');
+  g.style.gridTemplateColumns = `minmax(74px,1.4fr) repeat(${cols.length},minmax(0,1fr))`;
+  let html = '<div></div>' + cols.map((t, i) => `<div class="h">${i % 2 === 0 ? ((t.getHours() % 12) || 12) + ':' + String(t.getMinutes()).padStart(2, '0') : ''}</div>`).join('');
+  ev.forEach(p => {
+    html += `<div class="n" title="${esc(p.n)}">${esc(p.n.replace(/ \(.*\)/, '').replace('Atas Jambatan', 'Jambatan'))}</div>`;
+    cols.forEach(t => {
+      const s = at(p, new Date(t.getTime() + 60000));
+      const me = p.when >= t && p.when < new Date(t.getTime() + 15 * 60000);
+      html += `<div class="c${me ? ' me' : ''}${s.z ? ' z' : ''}" style="background:${LV[s.lv].c}" title="${esc(p.n)} ${hm(t)}: ${LV[s.lv].t}"></div>`;
+    });
+  });
+  g.innerHTML = html;
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.dep != null) st.dep = +b.dataset.dep;
+  else if (b.dataset.route) st.route = b.dataset.route;
+  else if (b.id === 'dirB') st.dir = 'balik';
+  else if (b.id === 'dirP') st.dir = 'pergi';
+  else if (b.id === 'reload') { load(); return; }
+  else return;
+  save(); render();
+});
+$('total').addEventListener('change', e => {
+  const v = Math.min(180, Math.max(15, +e.target.value || 45));
+  st.total = v; save(); render();
+});
+$('total').value = st.total;
+
+load();
+setInterval(load, 10 * 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && loadedAt && Date.now() - loadedAt > 5 * 60000) load(); });
+}
+</script>
+</body>
+</html>
